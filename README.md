@@ -22,6 +22,9 @@ Every hour (Celery Beat, at :20):
 4. **Compute AQI** with the CPCB formula from clean readings only; city AQI is the
    average of trusted stations, as in the CPCB bulletin.
 
+Also every hour (at :05): **weather** for each station from Open-Meteo (yesterday +
+next 3 days: temperature, humidity, wind, rain, pressure, boundary layer height).
+
 ## Stack
 
 Django + Django REST Framework, Celery + Celery Beat, Redis, PostgreSQL + PostGIS,
@@ -46,9 +49,11 @@ docker compose up --build
 - Ground data (needs `OPENAQ_API_KEY` in `.env`, free at explore.openaq.org):
   `sync_stations`, `fetch_readings --days 3`, `check_quality`, `compute_aqi --hours 72`
   (each as `docker compose run --rm web python manage.py <command>`)
+- Weather (no key needed): `fetch_weather`
 
 ## Data and attribution
 
 - Station readings: CPCB, DPCC and state boards, via the OpenAQ API.
 - Ward boundaries (2022 MCD delimitation): GSDL, via bharatlas, CC-BY-4.0.
   Details in [data/boundaries/README.md](data/boundaries/README.md).
+- Weather data by [Open-Meteo.com](https://open-meteo.com/), CC-BY-4.0.

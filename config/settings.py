@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "apps.geo",
     "apps.ground",
     "apps.aqi",
+    "apps.weather",
 ]
 
 MIDDLEWARE = [
@@ -96,6 +97,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.ground.tasks.fetch_readings_task",
         "schedule": crontab(minute=20),
     },
+    # one request for all stations; forecast hours refresh each run
+    "fetch-weather": {
+        "task": "apps.weather.tasks.fetch_weather_task",
+        "schedule": crontab(minute=5),
+    },
 }
 
 # --- OpenAQ (ground stations) ---
@@ -104,6 +110,9 @@ OPENAQ_API_KEY = env("OPENAQ_API_KEY", default="")
 OPENAQ_BASE_URL = env("OPENAQ_BASE_URL", default="https://api.openaq.org/v3")
 # Free key: 60 requests/min, 2000/hour. 1.1 s apart = ~55/min, a little headroom
 OPENAQ_MIN_INTERVAL = env.float("OPENAQ_MIN_INTERVAL", default=1.1)
+
+# --- Open-Meteo (weather, CAMS) --- no key; free for non-commercial use
+OPENMETEO_BASE_URL = env("OPENMETEO_BASE_URL", default="https://api.open-meteo.com/v1")
 
 LOGGING = {
     "version": 1,
