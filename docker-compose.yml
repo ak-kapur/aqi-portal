@@ -1,5 +1,7 @@
 # Local dev stack: web, worker, beat, postgres+postgis, redis
 x-app: &app
+  # one shared image: a single build updates web, worker and beat together
+  image: aqi-portal-app
   build:
     context: .
     args:

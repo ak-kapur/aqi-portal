@@ -19,7 +19,15 @@ class AreaAdmin(GISModelAdmin):
 
 @admin.register(Station)
 class StationAdmin(GISModelAdmin):
-    list_display = ("name", "provider", "provider_id", "operator", "area", "is_active")
+    list_display = (
+        "name",
+        "provider",
+        "provider_id",
+        "operator",
+        "area",
+        "is_active",
+        "last_reading_at",
+    )
     list_filter = ("region", "provider", "operator", "is_active")
     search_fields = ("name", "provider_id")
     readonly_fields = ("area",)  # derived from location on save

@@ -12,6 +12,8 @@ class Region(models.Model):
     name = models.CharField(max_length=100)
     # IANA name; data is stored in UTC, this is only for display
     timezone = models.CharField(max_length=50, default="Asia/Kolkata")
+    # box to search for stations in; may be wider than our boundary areas
+    bbox = models.PolygonField(srid=WGS84, null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -68,6 +70,8 @@ class Station(models.Model):
         Area, on_delete=models.SET_NULL, null=True, blank=True, related_name="stations"
     )
     is_active = models.BooleanField(default=True)
+    # latest reading the provider has for this station (from its station list)
+    last_reading_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

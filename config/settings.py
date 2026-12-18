@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -25,6 +26,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.core",
     "apps.geo",
+    "apps.ground",
 ]
 
 MIDDLEWARE = [
@@ -83,7 +85,24 @@ CELERY_TASK_ACKS_LATE = True  # ack after the task finishes, so a crash re-queue
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1  # one task at a time per process (long I/O tasks)
 CELERY_BEAT_SCHEDULE = {
     "heartbeat": {"task": "apps.core.tasks.heartbeat", "schedule": 60.0},
+    # station list changes rarely: once a day is enough
+    "sync-stations": {
+        "task": "apps.ground.tasks.sync_stations_task",
+        "schedule": crontab(hour=2, minute=0),
+    },
+    # readings arrive ~1h late; :20 past each hour, re-fetching the last 6 hours
+    "fetch-readings": {
+        "task": "apps.ground.tasks.fetch_readings_task",
+        "schedule": crontab(minute=20),
+    },
 }
+
+# --- OpenAQ (ground stations) ---
+# Empty is allowed (tests, CI); the client refuses to run without a key
+OPENAQ_API_KEY = env("OPENAQ_API_KEY", default="")
+OPENAQ_BASE_URL = env("OPENAQ_BASE_URL", default="https://api.openaq.org/v3")
+# Free key: 60 requests/min, 2000/hour. 1.1 s apart = ~55/min, a little headroom
+OPENAQ_MIN_INTERVAL = env.float("OPENAQ_MIN_INTERVAL", default=1.1)
 
 LOGGING = {
     "version": 1,
