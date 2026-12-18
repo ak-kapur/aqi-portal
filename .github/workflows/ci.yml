@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff>=0.12,<1"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    runs-on: ubuntu-latest
+    # Real Postgis + Redis, same images as docker-compose
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: aqi
+          POSTGRES_USER: aqi
+          POSTGRES_PASSWORD: aqi
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h localhost -U aqi -d aqi"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      SECRET_KEY: ci-only-not-secret
+      DATABASE_URL: postgis://aqi:aqi@localhost:5432/aqi
+      CELERY_BROKER_URL: redis://localhost:6379/0
+      REDIS_CACHE_URL: redis://localhost:6379/1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gdal-bin
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -v
