@@ -25,6 +25,11 @@ Every hour (Celery Beat, at :20):
 Also every hour (at :05): **weather** for each station from Open-Meteo (yesterday +
 next 3 days: temperature, humidity, wind, rain, pressure, boundary layer height).
 
+And at :50: the **CAMS forecast** (5 days of PM2.5, PM10, NO2, O3, SO2, CO), stored
+once per 12-hourly run and never overwritten, so it can later be scored against what
+was measured. It is turned into AQI with the same CPCB formula and serves as the
+benchmark our own forecast must beat.
+
 ## Stack
 
 Django + Django REST Framework, Celery + Celery Beat, Redis, PostgreSQL + PostGIS,
@@ -49,7 +54,7 @@ docker compose up --build
 - Ground data (needs `OPENAQ_API_KEY` in `.env`, free at explore.openaq.org):
   `sync_stations`, `fetch_readings --days 3`, `check_quality`, `compute_aqi --hours 72`
   (each as `docker compose run --rm web python manage.py <command>`)
-- Weather (no key needed): `fetch_weather`
+- Weather and CAMS forecast (no key needed): `fetch_weather`, `fetch_cams`
 
 ## Data and attribution
 
@@ -57,3 +62,6 @@ docker compose up --build
 - Ward boundaries (2022 MCD delimitation): GSDL, via bharatlas, CC-BY-4.0.
   Details in [data/boundaries/README.md](data/boundaries/README.md).
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), CC-BY-4.0.
+- Air quality forecast: generated using Copernicus Atmosphere Monitoring Service
+  information (2026), via Open-Meteo. Neither the European Commission nor ECMWF is
+  responsible for any use of this information.

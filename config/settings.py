@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "apps.ground",
     "apps.aqi",
     "apps.weather",
+    "apps.cams",
 ]
 
 MIDDLEWARE = [
@@ -102,6 +103,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.weather.tasks.fetch_weather_task",
         "schedule": crontab(minute=5),
     },
+    # CAMS publishes every 12 h; checking hourly stores a new run within the hour
+    "fetch-cams": {
+        "task": "apps.cams.tasks.fetch_cams_task",
+        "schedule": crontab(minute=50),
+    },
 }
 
 # --- OpenAQ (ground stations) ---
@@ -113,6 +119,9 @@ OPENAQ_MIN_INTERVAL = env.float("OPENAQ_MIN_INTERVAL", default=1.1)
 
 # --- Open-Meteo (weather, CAMS) --- no key; free for non-commercial use
 OPENMETEO_BASE_URL = env("OPENMETEO_BASE_URL", default="https://api.open-meteo.com/v1")
+OPENMETEO_AQ_BASE_URL = env(
+    "OPENMETEO_AQ_BASE_URL", default="https://air-quality-api.open-meteo.com"
+)
 
 LOGGING = {
     "version": 1,
