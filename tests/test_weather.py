@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import httpx
 import pytest
@@ -7,7 +7,7 @@ from django.contrib.gis.geos import Point
 
 from apps.geo.models import Region, Station
 from apps.weather import fetch
-from apps.weather.fetch import fetch_weather, fetch_weather_all
+from apps.weather.fetch import backfill_weather, fetch_weather, fetch_weather_all
 from apps.weather.models import WeatherHour
 from apps.weather.openmeteo import OpenMeteoClient, OpenMeteoError
 
@@ -131,6 +131,34 @@ def test_stations_are_batched_and_a_failed_batch_is_skipped(stations, monkeypatc
 
     assert len(client.calls) == 2  # one request per batch of 1
     assert (r.failed_batches, r.rows) == (2, 0)
+
+
+@pytest.mark.django_db
+def test_backfill_walks_date_chunks_and_pauses_between_requests(stations, monkeypatch):
+    monkeypatch.setattr(fetch, "BATCH", 1)
+    client = FakeClient(lambda c: point(["2024-09-01T00:00"]))
+    waits = []
+
+    r = backfill_weather(
+        client, stations, date(2024, 9, 1), date(2024, 9, 10), chunk_days=7, sleep=waits.append
+    )
+
+    ranges = [(p["start_date"], p["end_date"]) for _, _, p in client.calls]
+    # 2 chunks x 2 batches; the last chunk stops at the end date
+    assert ranges == [("2024-09-01", "2024-09-07")] * 2 + [("2024-09-08", "2024-09-10")] * 2
+    assert waits == [fetch.PAUSE] * 3  # no pause before the first request
+    assert r.stations == 2 and r.failed_batches == 0
+
+
+@respx.mock
+def test_client_waits_a_full_minute_on_rate_limit():
+    waits = []
+    respx.get(f"{BASE}/forecast").mock(
+        side_effect=[httpx.Response(429), httpx.Response(200, json={})]
+    )
+    with OpenMeteoClient(base_url=BASE, sleep=waits.append) as c:
+        c.get("/forecast")
+    assert waits == [60]
 
 
 @pytest.mark.django_db

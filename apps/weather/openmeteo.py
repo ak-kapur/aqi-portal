@@ -46,7 +46,9 @@ class OpenMeteoClient:
 
             if attempt == self.max_retries:
                 break
-            wait = min(2**attempt, MAX_WAIT)
+            # 429 = a minute/hour quota used up: short backoff would not help
+            limited = problem == "HTTP 429"
+            wait = MAX_WAIT if limited else min(2**attempt, MAX_WAIT)
             logger.warning("Open-Meteo %s on %s, retry %d in %ss", problem, path, attempt + 1, wait)
             self._sleep(wait)
         raise OpenMeteoError(f"GET {path} failed after {self.max_retries + 1} attempts: {problem}")

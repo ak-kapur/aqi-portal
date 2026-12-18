@@ -119,6 +119,9 @@ OPENAQ_MIN_INTERVAL = env.float("OPENAQ_MIN_INTERVAL", default=1.1)
 
 # --- Open-Meteo (weather, CAMS) --- no key; free for non-commercial use
 OPENMETEO_BASE_URL = env("OPENMETEO_BASE_URL", default="https://api.open-meteo.com/v1")
+OPENMETEO_HISTORICAL_BASE_URL = env(
+    "OPENMETEO_HISTORICAL_BASE_URL", default="https://historical-forecast-api.open-meteo.com/v1"
+)
 OPENMETEO_AQ_BASE_URL = env(
     "OPENMETEO_AQ_BASE_URL", default="https://air-quality-api.open-meteo.com"
 )

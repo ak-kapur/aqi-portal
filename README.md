@@ -55,6 +55,16 @@ docker compose up --build
   `sync_stations`, `fetch_readings --days 3`, `check_quality`, `compute_aqi --hours 72`
   (each as `docker compose run --rm web python manage.py <command>`)
 - Weather and CAMS forecast (no key needed): `fetch_weather`, `fetch_cams`
+- History for training (slow, safe to re-run): `backfill_weather` (~20 min),
+  `backfill_readings` (~4 h, throttled to share the OpenAQ limit with the hourly job)
+
+## History available
+
+- Ground readings start on **18 Feb 2025**: OpenAQ (API and S3 archive) has no
+  CPCB/DPCC data for Delhi stations between 2019 and that date.
+- Weather comes from Open-Meteo's historical-forecast archive: the forecast as it was
+  issued at the time, not hindsight reanalysis, so training sees only weather that a
+  live model could have known. Boundary layer height is in it from 1 Sep 2024.
 
 ## Data and attribution
 
