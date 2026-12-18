@@ -6,7 +6,9 @@ __pycache__/
 .venv/
 venv/
 celerybeat-schedule*
-data/
+# local data stays out of git, except the small reference boundaries
+data/*
+!data/boundaries/
 *.log
 .vscode/
 .idea/

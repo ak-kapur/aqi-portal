@@ -1,2 +1,4 @@
 # Keep LF endings so files behave the same inside Linux containers
 * text=auto eol=lf
+# Reference data: keep bytes exact (SHA-256 in its README) and skip huge diffs
+data/boundaries/*.geojson -text -diff
