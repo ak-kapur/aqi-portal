@@ -3,8 +3,24 @@
 Current air quality across Delhi-NCR, a 24-72 hour forecast, and the GRAP stage with
 recommended actions.
 
-> Work in progress. Done: phase 1 (project skeleton, Docker stack, CI) and phase 2
-> (geo models: regions, Delhi's 250 MCD wards + NDMC + cantonment, stations).
+> Work in progress. Done: phase 1 (project skeleton, Docker stack, CI), phase 2
+> (geo models: regions, Delhi's 250 MCD wards + NDMC + cantonment, stations) and
+> phase 3 (hourly CPCB/DPCC readings via OpenAQ, quality checks and station trust
+> scores, CPCB AQI per station and for the city).
+
+## How the data flows
+
+Every hour (Celery Beat, at :20):
+
+1. **Fetch** the last 6 hours of hourly readings for every active reference monitor
+   from OpenAQ (late data is picked up on the next runs).
+2. **Check** each reading: out of range, zero, stuck (6+ identical hours), spike
+   (3x the surrounding hours), PM2.5 above PM10, low coverage. Flagged readings are
+   kept but not used.
+3. **Score** each station's trust (0-100) from completeness, validity and agreement
+   with stations within 10 km.
+4. **Compute AQI** with the CPCB formula from clean readings only; city AQI is the
+   average of trusted stations, as in the CPCB bulletin.
 
 ## Stack
 
@@ -27,8 +43,12 @@ docker compose up --build
   `docker compose run --rm web python manage.py import_areas data/boundaries/delhi_wards_2022.geojson`
 - Admin: `docker compose run --rm web python manage.py createsuperuser`, then
   http://localhost:8080/admin/
+- Ground data (needs `OPENAQ_API_KEY` in `.env`, free at explore.openaq.org):
+  `sync_stations`, `fetch_readings --days 3`, `check_quality`, `compute_aqi --hours 72`
+  (each as `docker compose run --rm web python manage.py <command>`)
 
 ## Data and attribution
 
+- Station readings: CPCB, DPCC and state boards, via the OpenAQ API.
 - Ward boundaries (2022 MCD delimitation): GSDL, via bharatlas, CC-BY-4.0.
   Details in [data/boundaries/README.md](data/boundaries/README.md).

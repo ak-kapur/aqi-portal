@@ -14,6 +14,8 @@ from .models import StationAQI
 
 LOOKBACK = timedelta(hours=23)  # a 24-hour window ending at the hour itself
 UPDATE_FIELDS = ["aqi", "category", "prominent", "sub_indices", "concentrations", "computed_at"]
+# Stations scoring below this are left out of the city average (not yet scored = kept)
+MIN_TRUST = 50
 
 
 @dataclass
@@ -34,6 +36,7 @@ def _series(start, end):
             period_start__lte=end,
             sensor__station__is_active=True,
             sensor__parameter__in=AVERAGING_HOURS,
+            flags__len=0,  # only readings that passed the quality checks
         )
         .values_list("sensor__station_id", "sensor__parameter", "period_start")
         .annotate(value=Avg("value"))
@@ -99,11 +102,12 @@ def city_aqi(region, hour, inside_areas_only=True):
 
     inside_areas_only: only stations inside the region's boundary areas
     (for Delhi-NCR: Delhi itself, which is the AQI GRAP is based on).
+    Stations with a trust score under MIN_TRUST are left out.
     Returns (aqi or None, number of stations used).
     """
     qs = StationAQI.objects.filter(
         station__region=region, station__is_active=True, period_start=hour
-    )
+    ).exclude(station__trust__score__lt=MIN_TRUST)
     if inside_areas_only:
         qs = qs.filter(station__area__isnull=False)
     agg = qs.aggregate(aqi=Avg("aqi"), n=Count("id"))

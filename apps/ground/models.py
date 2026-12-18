@@ -1,3 +1,4 @@
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 from apps.geo.models import Station
@@ -30,6 +31,8 @@ class Measurement(models.Model):
     coverage = models.FloatField(null=True)  # % of expected readings present in the hour
     provider_flagged = models.BooleanField(default=False)  # provider marked it suspect
     fetched_at = models.DateTimeField()
+    # our quality checks (apps.ground.quality); empty = usable for AQI
+    flags = ArrayField(models.CharField(max_length=20), default=list, blank=True)
 
     class Meta:
         constraints = [
@@ -42,3 +45,19 @@ class Measurement(models.Model):
 
     def __str__(self):
         return f"{self.sensor} @ {self.period_start:%Y-%m-%d %H:%M}Z = {self.value}"
+
+
+class StationTrust(models.Model):
+    """How far a station's recent data can be trusted (0-100), with the parts it is made of."""
+
+    station = models.OneToOneField(Station, on_delete=models.CASCADE, related_name="trust")
+    score = models.FloatField()
+    completeness = models.FloatField()  # share of expected sensor-hours that arrived
+    validity = models.FloatField()  # share of arrived readings with no flags
+    agreement = models.FloatField(null=True)  # PM2.5 within 2x of nearby stations; None = n/a
+    neighbours = models.PositiveSmallIntegerField()  # stations within the neighbour radius
+    window_start = models.DateTimeField()
+    computed_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"{self.station}: {self.score:.0f}"

@@ -1,11 +1,14 @@
 import logging
+from datetime import timedelta
 
 from celery import shared_task
 from django.core.cache import cache
+from django.utils import timezone
 
 from apps.aqi.compute import compute_recent
 from apps.geo.models import Region
 
+from .checks import compute_trust, run_checks
 from .openaq import OpenAQClient
 from .readings import ingest_recent
 from .sync import sync_stations
@@ -41,7 +44,12 @@ def fetch_readings_task(hours=RECENT_HOURS):
         with OpenAQClient() as client:
             result = ingest_recent(client, hours)
         logger.info("readings fetched: %s", result)
-        # new or revised readings change the AQI of those hours: recompute them
+        # pipeline: readings -> quality flags -> station trust -> AQI from clean readings
+        end = timezone.now()
+        checks = run_checks(end - timedelta(hours=hours), end)
+        logger.info("quality checks: %s", checks)
+        for region in Region.objects.all():
+            compute_trust(region, end)
         aqi = compute_recent(hours)
         logger.info("station AQI computed: %s", aqi)
         return result.rows
