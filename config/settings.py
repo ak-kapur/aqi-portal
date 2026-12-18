@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.geo",
     "apps.ground",
+    "apps.aqi",
 ]
 
 MIDDLEWARE = [

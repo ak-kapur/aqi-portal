@@ -3,6 +3,7 @@ import logging
 from celery import shared_task
 from django.core.cache import cache
 
+from apps.aqi.compute import compute_recent
 from apps.geo.models import Region
 
 from .openaq import OpenAQClient
@@ -40,6 +41,9 @@ def fetch_readings_task(hours=RECENT_HOURS):
         with OpenAQClient() as client:
             result = ingest_recent(client, hours)
         logger.info("readings fetched: %s", result)
+        # new or revised readings change the AQI of those hours: recompute them
+        aqi = compute_recent(hours)
+        logger.info("station AQI computed: %s", aqi)
         return result.rows
     finally:
         cache.delete(FETCH_LOCK)
